@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cheeta Camp — Operations Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181b22;
+    --border: #23272f;
+    --accent: #f0a500;
+    --accent2: #e05c2a;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --jajpur: #f0a500;
+    --hisar: #3b82f6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(240,165,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240,165,0,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; padding: 32px 40px; max-width: 1400px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left { display: flex; flex-direction: column; gap: 4px; }
+  .logo-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 8px var(--accent); }
+    50% { box-shadow: 0 0 20px var(--accent); }
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 3px;
+    color: var(--text);
+    line-height: 1;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle { font-size: 12px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; font-weight: 500; }
+  .timestamp {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .timestamp::before {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+  }
+
+  /* KPI Row */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: default;
+  }
+  .kpi-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--accent));
+  }
+  .kpi-card.blue { --accent-color: var(--blue); }
+  .kpi-card.green { --accent-color: var(--green); }
+  .kpi-card.red { --accent-color: var(--red); }
+  .kpi-card.orange { --accent-color: var(--accent2); }
+  .kpi-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .kpi-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 34px;
+    letter-spacing: 1px;
+    line-height: 1;
+    color: var(--text);
+  }
+  .kpi-value .unit {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+  .kpi-sub {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .badge.up { background: rgba(34,197,94,0.15); color: var(--green); }
+  .badge.down { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge.warn { background: rgba(240,165,0,0.15); color: var(--accent); }
+
+  /* Progress bar */
+  .progress-wrap { margin-top: 10px; }
+  .progress-bar-bg {
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent-color, var(--accent));
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .full-width { grid-column: 1 / -1; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(240,165,0,0.3); }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1.5px;
+    color: var(--text);
+  }
+  .card-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+
+  /* Plant allocation bars */
+  .plant-section { margin-bottom: 24px; }
+  .plant-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .plant-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+  }
+  .plant-total {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .alloc-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .alloc-label {
+    font-size: 11px;
+    color: var(--muted);
+    width: 130px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .alloc-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .alloc-bar-inner {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 1.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .alloc-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    width: 65px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Aging table */
+  .aging-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .aging-cell {
+    background: var(--surface2);
+    padding: 16px;
+    text-align: center;
+  }
+  .aging-cell.header-cell {
+    background: var(--surface);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .aging-plant { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1px; margin-bottom: 4px; }
+  .aging-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Account table */
+  .account-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 4px;
+  }
+  .account-table thead th {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    padding: 8px 12px;
+    text-align: right;
+    font-weight: 600;
+  }
+  .account-table thead th:first-child { text-align: left; }
+  .account-table tbody tr {
+    background: var(--surface2);
+    transition: background 0.15s;
+  }
+  .account-table tbody tr:hover { background: var(--border); }
+  .account-table tbody td {
+    padding: 14px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    text-align: right;
+  }
+  .account-table tbody td:first-child {
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 4px 0 0 4px;
+    padding-left: 16px;
+  }
+  .account-table tbody td:last-child { border-radius: 0 4px 4px 0; }
+  .account-table tfoot td {
+    padding: 14px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+    border-top: 1px solid var(--border);
+    color: var(--accent);
+  }
+  .account-table tfoot td:first-child {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    text-align: left;
+    padding-left: 16px;
+  }
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+
+  /* Credit note cards */
+  .credit-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .credit-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+  .credit-customer {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .credit-amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .credit-total-row {
+    background: rgba(240,165,0,0.07);
+    border: 1px solid rgba(240,165,0,0.2);
+    border-radius: 6px;
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .credit-total-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
+  .credit-total-val { font-family: 'JetBrains Mono', monospace; font-size: 20px; color: var(--accent); font-weight: 700; }
+
+  /* OBD section */
+  .obd-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .obd-card {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .obd-plant { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .obd-val { font-family: 'Bebas Neue', sans-serif; font-size: 36px; }
+  .obd-unit { font-size: 12px; color: var(--muted); }
+
+  /* Separator divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0 16px;
+  }
+
+  /* Animate on load */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .kpi-card { animation: fadeUp 0.5s ease both; }
+  .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.1s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.2s; }
+  .kpi-card:nth-child(5) { animation-delay: 0.25s; }
+  .card { animation: fadeUp 0.5s ease both; animation-delay: 0.3s; }
+
+  @media (max-width: 1100px) {
+    .kpi-row { grid-template-columns: repeat(3, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .wrapper { padding: 20px 16px; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <div class="logo-line">
+        <div class="logo-dot"></div>
+        <h1>CHEETA <span>CAMP</span></h1>
+      </div>
+      <div class="subtitle">Operations &amp; Billing Dashboard</div>
+    </div>
+    <div class="timestamp">LIVE · Updated 22 Apr 2026</div>
+  </header>
+
+  <!-- KPI Row -->
+  <div class="kpi-row">
+
+    <div class="kpi-card">
+      <div class="kpi-label">Total Billing</div>
+      <div class="kpi-value">9,400 <span class="unit">MT</span></div>
+      <div class="kpi-sub">Overall period target</div>
+    </div>
+
+    <div class="kpi-card blue">
+      <div class="kpi-label">April Billing To Date</div>
+      <div class="kpi-value">865.7 <span class="unit">MT</span></div>
+      <div class="progress-wrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="aprilBar" style="width:0%;--accent-color:var(--blue)"></div>
+        </div>
+        <div class="progress-label"><span>0</span><span id="aprilPct">—</span><span>9,400</span></div>
+      </div>
+    </div>
+
+    <div class="kpi-card" style="--accent-color:#f59e0b">
+      <div class="kpi-label">Ship to confirmation pending</div>
+      <div class="kpi-value">1,351 <span class="unit">MT</span></div>
+      <div class="kpi-sub">
+        <span class="badge warn">Jajpur 1208 + Hisar 143</span>
+      </div>
+    </div>
+
+    <div class="kpi-card red">
+      <div class="kpi-label">Current Exposure</div>
+      <div class="kpi-value">₹4.8 <span class="unit">Cr</span></div>
+      <div class="kpi-sub">
+        <span class="badge down">Net balance</span>
+      </div>
+    </div>
+
+    <div class="kpi-card orange">
+      <div class="kpi-label">Credit Notes Pending</div>
+      <div class="kpi-value">₹2.86 <span class="unit">Cr</span></div>
+      <div class="kpi-sub">
+        <span class="badge warn">3 customers</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+
+    <!-- Plant Allocations -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Plant Allocations</div>
+        <div class="card-tag">Clearance Status</div>
+      </div>
+
+      <!-- Jajpur -->
+      <div class="plant-section">
+        <div class="plant-header">
+          <div class="plant-name" style="color:var(--jajpur)">JAJPUR</div>
+          <div class="plant-total">Total: 1,301.9 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">UT Cleared</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="jUT" style="width:0%;background:var(--green)"></div>
+          </div>
+          <div class="alloc-val">1,162 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">UT Pending</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="jUTP" style="width:0%;background:var(--accent)"></div>
+          </div>
+          <div class="alloc-val">148.7 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">STP Cleared</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="jSTP" style="width:0%;background:var(--blue)"></div>
+          </div>
+          <div class="alloc-val">93.8 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">Pending</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="jP" style="width:0%;background:var(--red)"></div>
+          </div>
+          <div class="alloc-val">1,208 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">Details Shared</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="jDS" style="width:0%;background:var(--muted)"></div>
+          </div>
+          <div class="alloc-val">1,130 MT</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Hisar -->
+      <div class="plant-section" style="margin-bottom:0">
+        <div class="plant-header">
+          <div class="plant-name" style="color:var(--hisar)">HISAR</div>
+          <div class="plant-total">Total: 418.7 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">STP Cleared</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="hSTP" style="width:0%;background:var(--green)"></div>
+          </div>
+          <div class="alloc-val">275.6 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">Pending</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="hP" style="width:0%;background:var(--red)"></div>
+          </div>
+          <div class="alloc-val">143 MT</div>
+        </div>
+        <div class="alloc-bar-row">
+          <div class="alloc-label">Details Shared</div>
+          <div class="alloc-bar-track">
+            <div class="alloc-bar-inner" id="hDS" style="width:0%;background:var(--muted)"></div>
+          </div>
+          <div class="alloc-val">143 MT</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pending Aging + OBD -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Ship to party pending</div>
+          <div class="card-tag">By Date</div>
+        </div>
+        <div class="aging-grid">
+          <div class="aging-cell header-cell">Plant</div>
+          <div class="aging-cell header-cell">Since 10th</div>
+          <div class="aging-cell header-cell">Since 21st</div>
+          <div class="aging-cell">
+            <div class="aging-plant" style="color:var(--jajpur)">Jajpur</div>
+          </div>
+          <div class="aging-cell">
+            <div class="aging-num" style="color:var(--accent)">803.3 MT</div>
+          </div>
+          <div class="aging-cell">
+            <div class="aging-num" style="color:var(--accent2)">326.7 MT</div>
+          </div>
+          <div class="aging-cell">
+            <div class="aging-plant" style="color:var(--hisar)">Hisar</div>
+          </div>
+          <div class="aging-cell">
+            <div class="aging-num" style="color:var(--accent)">136.3 MT</div>
+          </div>
+          <div class="aging-cell">
+            <div class="aging-num" style="color:var(--accent2)">6.7 MT</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">OBD Status</div>
+          <div class="card-tag">Outbound Delivery</div>
+        </div>
+        <div class="obd-row">
+          <div class="obd-card">
+            <div class="obd-plant">Jajpur</div>
+            <div class="obd-val" style="color:var(--jajpur)">92.7</div>
+            <div class="obd-unit">MT</div>
+          </div>
+          <div class="obd-card">
+            <div class="obd-plant">Hisar</div>
+            <div class="obd-val" style="color:var(--hisar)">0</div>
+            <div class="obd-unit">MT</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account Status Table -->
+    <div class="card full-width">
+      <div class="card-header">
+        <div class="card-title">Account Status</div>
+        <div class="card-tag">Customer Finance</div>
+      </div>
+      <table class="account-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Current Exposure (₹)</th>
+            <th>Payment Received (₹)</th>
+            <th>Billing Done (₹)</th>
+            <th>Credit Note Issued (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Globaz</td>
+            <td class="positive">5,48,60,705</td>
+            <td class="negative">(55,98,55,000)</td>
+            <td class="positive">60,52,28,543</td>
+            <td class="negative">(62,89,117)</td>
+          </tr>
+          <tr>
+            <td>Aakshya</td>
+            <td class="negative">(25,89,628)</td>
+            <td class="negative">(51,89,23,700)</td>
+            <td class="positive">54,57,05,142</td>
+            <td class="negative">(2,87,06,124)</td>
+          </tr>
+          <tr>
+            <td>Hella</td>
+            <td class="negative">(40,98,447)</td>
+            <td class="negative">(43,55,28,321)</td>
+            <td class="positive">45,67,37,438</td>
+            <td class="negative">(2,51,56,750)</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Total</td>
+            <td>4,81,72,630</td>
+            <td>(1,51,43,07,021)</td>
+            <td>1,60,76,71,123</td>
+            <td>(6,01,51,992)</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Credit Notes Pending -->
+    <div class="card full-width">
+      <div class="card-header">
+        <div class="card-title">Credit Notes Pending</div>
+        <div class="card-tag">Awaiting Issue</div>
+      </div>
+      <div class="credit-row">
+        <div class="credit-card">
+          <div class="credit-customer">Globaz</div>
+          <div class="credit-amount">₹2,71,41,945</div>
+        </div>
+        <div class="credit-card">
+          <div class="credit-customer">Aakshya</div>
+          <div class="credit-amount">₹14,01,746</div>
+        </div>
+        <div class="credit-card">
+          <div class="credit-customer">Hella</div>
+          <div class="credit-amount">₹41,111</div>
+        </div>
+      </div>
+      <div class="credit-total-row">
+        <div class="credit-total-label">Total Credit Notes Pending</div>
+        <div class="credit-total-val">₹2,85,84,802</div>
+      </div>
+    </div>
+
+  </div><!-- end main-grid -->
+
+</div><!-- end wrapper -->
+
+<script>
+  // Animate progress bars after load
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      // April billing bar
+      const pct = (865.7 / 9400 * 100).toFixed(1);
+      document.getElementById('aprilBar').style.width = pct + '%';
+      document.getElementById('aprilPct').textContent = pct + '%';
+
+      // Jajpur bars (relative to 1301.9)
+      const jMax = 1301.9;
+      document.getElementById('jUT').style.width = (1162 / jMax * 100) + '%';
+      document.getElementById('jUTP').style.width = (148.7 / jMax * 100) + '%';
+      document.getElementById('jSTP').style.width = (93.8 / jMax * 100) + '%';
+      document.getElementById('jP').style.width = (1208 / jMax * 100) + '%';
+      document.getElementById('jDS').style.width = (1130 / jMax * 100) + '%';
+
+      // Hisar bars
+      const hMax = 418.7;
+      document.getElementById('hSTP').style.width = (275.6 / hMax * 100) + '%';
+      document.getElementById('hP').style.width = (143 / hMax * 100) + '%';
+      document.getElementById('hDS').style.width = (143 / hMax * 100) + '%';
+    }, 400);
+  });
+</script>
+</body>
+</html>
